@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="PrintShop Manager — Manage orders, POS, inventory, payments, and customers for your printing business.">
+  <title>PrintShop Manager</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🖨️</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ===== LOADING SCREEN ===== -->
+<div id="appLoader" style="
+  position:fixed;inset:0;z-index:999;
+  background:var(--gray-900);
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:16px;">
+  <div style="font-size:48px">🖨️</div>
+  <div style="font-size:20px;font-weight:700;color:#fff;letter-spacing:-.3px">PrintShop Manager</div>
+  <div id="loaderSub" style="font-size:13px;color:var(--gray-400)">Loading data…</div>
+  <!-- Spinner -->
+  <div style="
+    width:36px;height:36px;border-radius:50%;
+    border:3px solid rgba(255,255,255,.15);
+    border-top-color:var(--primary);
+    animation:spin .7s linear infinite;margin-top:8px">
+  </div>
+</div>
+<style>
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+
+<!-- ===== SIDEBAR ===== -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">🖨️</div>
+    <div>
+      <div class="brand-name">PrintShop</div>
+      <div class="brand-sub">Manager v1.0</div>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="sidebar-section-label">Main</div>
+    <a class="nav-item" data-page="dashboard" onclick="navigate('dashboard')">
+      <span class="nav-icon">🏠</span> Dashboard
+    </a>
+    <a class="nav-item" data-page="orders" onclick="navigate('orders')">
+      <span class="nav-icon">📋</span> Print Jobs
+      <span class="nav-badge" id="pendingBadge">0</span>
+    </a>
+    <a class="nav-item" data-page="pos" onclick="navigate('pos')">
+      <span class="nav-icon">🛒</span> POS System
+    </a>
+
+    <div class="sidebar-section-label">Catalog</div>
+    <a class="nav-item" data-page="products" onclick="navigate('products')">
+      <span class="nav-icon">🖼️</span> Products & Services
+    </a>
+    <a class="nav-item" data-page="pricelist" onclick="navigate('pricelist')">
+      <span class="nav-icon">💰</span> Price List
+    </a>
+    <a class="nav-item" data-page="coupons" onclick="navigate('coupons')">
+      <span class="nav-icon">🎟️</span> Coupons & Discounts
+    </a>
+
+    <div class="sidebar-section-label">Operations</div>
+    <a class="nav-item" data-page="inventory" onclick="navigate('inventory')">
+      <span class="nav-icon">📦</span> Inventory
+    </a>
+    <a class="nav-item" data-page="customers" onclick="navigate('customers')">
+      <span class="nav-icon">👥</span> Customers
+    </a>
+    <a class="nav-item" data-page="payments" onclick="navigate('payments')">
+      <span class="nav-icon">💳</span> Payments
+    </a>
+
+    <div class="sidebar-section-label">Reports</div>
+    <a class="nav-item" data-page="analytics" onclick="navigate('analytics')">
+      <span class="nav-icon">📊</span> Sales Analytics
+    </a>
+  </nav>
+
+  <div class="sidebar-footer">
+    <!-- Connection status -->
+    <div style="padding:6px 12px 8px;text-align:center">
+      <span id="connStatus" style="font-size:11px;font-weight:600;color:var(--warning)">● Local Mode</span>
+    </div>
+    <div class="sidebar-user">
+      <div class="avatar">OM</div>
+      <div class="user-info">
+        <div class="user-name">Owner / Manager</div>
+        <div class="user-role">Admin</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- ===== MAIN WRAPPER ===== -->
+<div class="main-wrapper">
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="header-left">
+      <button class="header-btn" id="menuBtn" style="display:none" aria-label="Toggle menu">☰</button>
+      <div>
+        <div class="page-title" id="pageTitle">🏠 Dashboard</div>
+        <div class="breadcrumb" id="breadcrumb">PrintShop Manager / Dashboard</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <button class="header-btn" onclick="refreshData()" aria-label="Refresh" title="Reload from Sheets">🔄</button>
+      <button class="header-btn" onclick="showNotifications()" aria-label="Notifications" title="Notifications">
+        🔔 <span class="notif-dot"></span>
+      </button>
+      <button class="header-btn" onclick="navigate('analytics')" aria-label="Reports" title="Reports">📊</button>
+      <button class="header-btn" onclick="navigate('pos')"
+        style="background:var(--primary);color:#fff;border-color:var(--primary)"
+        aria-label="POS" title="Quick POS">🛒</button>
+    </div>
+  </header>
+
+  <!-- ===== PAGE CONTAINERS ===== -->
+  <main class="page-content" id="dashboardPage"></main>
+  <main class="page-content" id="ordersPage"></main>
+  <main class="page-content" id="posPage" style="padding:16px"></main>
+  <main class="page-content" id="productsPage"></main>
+  <main class="page-content" id="inventoryPage"></main>
+  <main class="page-content" id="customersPage"></main>
+  <main class="page-content" id="paymentsPage"></main>
+  <main class="page-content" id="analyticsPage"></main>
+  <main class="page-content" id="couponsPage"></main>
+  <main class="page-content" id="priceListPage"></main>
+
+</div><!-- end main-wrapper -->
+
+<!-- ===== MODAL OVERLAY ===== -->
+<div class="modal-overlay" id="modalOverlay"></div>
+
+<!-- ===== TOAST CONTAINER ===== -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ===== NOTIFICATIONS PANEL ===== -->
+<div id="notifPanel" style="
+  display:none;position:fixed;top:70px;right:16px;z-index:250;
+  width:320px;background:#fff;border-radius:12px;
+  box-shadow:0 8px 32px rgba(0,0,0,.12);border:1px solid var(--gray-100);overflow:hidden;">
+  <div style="padding:14px 18px;border-bottom:1px solid var(--gray-100);display:flex;justify-content:space-between;align-items:center">
+    <span style="font-weight:600;font-size:14px">🔔 Notifications</span>
+    <button onclick="document.getElementById('notifPanel').style.display='none'"
+      style="background:none;border:none;cursor:pointer;font-size:16px;color:var(--gray-400)">×</button>
+  </div>
+  <div style="max-height:360px;overflow-y:auto">
+    <div style="padding:12px 18px;border-bottom:1px solid var(--gray-100);display:flex;gap:10px;align-items:flex-start">
+      <span style="font-size:20px">⚠️</span>
+      <div>
+        <div style="font-size:13px;font-weight:600">Low Stock Alert</div>
+        <div style="font-size:12px;color:var(--gray-500)">Black Ink Cartridge is below minimum level.</div>
+        <div style="font-size:11px;color:var(--gray-400);margin-top:3px">2 hours ago</div>
+      </div>
+    </div>
+    <div style="padding:12px 18px;border-bottom:1px solid var(--gray-100);display:flex;gap:10px;align-items:flex-start">
+      <span style="font-size:20px">📋</span>
+      <div>
+        <div style="font-size:13px;font-weight:600">New Order: PJ-008</div>
+        <div style="font-size:12px;color:var(--gray-500)">Ramon Flores placed a Booklet Printing order.</div>
+        <div style="font-size:11px;color:var(--gray-400);margin-top:3px">5 hours ago</div>
+      </div>
+    </div>
+    <div style="padding:12px 18px;display:flex;gap:10px;align-items:flex-start">
+      <span style="font-size:20px">💳</span>
+      <div>
+        <div style="font-size:13px;font-weight:600">Payment Received</div>
+        <div style="font-size:12px;color:var(--gray-500)">Pedro Lim paid ₱900 via GCash for PJ-004.</div>
+        <div style="font-size:11px;color:var(--gray-400);margin-top:3px">Yesterday</div>
+      </div>
+    </div>
+  </div>
+  <div style="padding:12px 18px;border-top:1px solid var(--gray-100);text-align:center">
+    <span style="font-size:12px;color:var(--primary);cursor:pointer">Mark all as read</span>
+  </div>
+</div>
+
+<!-- ===== SCRIPTS — order matters ===== -->
+<!--  1. Config must be first so GSHEET_CONFIG is available to all modules  -->
+<script src="js/config.js"></script>
+<!--  2. Sheets API client (depends on config.js)  -->
+<script src="js/sheets.js"></script>
+<!--  3. Data store + helpers (depends on sheets.js for LOCAL_SEED + GS)  -->
+<script src="js/data.js"></script>
+<!--  4. Page modules (depend on DB + helpers from data.js)  -->
+<script src="js/dashboard.js"></script>
+<script src="js/orders.js"></script>
+<script src="js/pos.js"></script>
+<script src="js/products.js"></script>
+<script src="js/inventory.js"></script>
+<script src="js/customers.js"></script>
+<script src="js/payments.js"></script>
+<script src="js/analytics.js"></script>
+<script src="js/coupons.js"></script>
+<script src="js/pricelist.js"></script>
+<!--  5. App router last — calls navigate() which calls render functions  -->
+<script src="js/app.js"></script>
+
+<script>
+  // ── Mobile menu visibility ──
+  checkMobile();
+
+  // ── Manual refresh from header button ──
+  async function refreshData() {
+    showLoader('Refreshing data…');
+    try {
+      await loadAll();
+      pages[currentPage].render();
+      showToast('Data refreshed ✓');
+    } catch (err) {
+      showToast('Refresh failed: ' + err.message, 'error');
+    } finally {
+      hideLoader();
+    }
+  }
+</script>
+
+</body>
+</html>
